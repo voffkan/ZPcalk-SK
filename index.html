@@ -143,6 +143,7 @@
 
     .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
     .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .grid-cols-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 
     .relative { position: relative; }
@@ -1788,37 +1789,121 @@
           </div>
         </div>
 
-        <!-- Генератор серверной защиты для нескольких пользователей на Netlify Free -->
+        <!-- Защита при публикации на Cloudflare Pages / Workers и GitHub Pages -->
         <div class="p-3 rounded-xl bg-indigo-50/50 border border-indigo-200/80 space-y-2">
-          <button id="btnToggleNetlifyEdgeGuide" type="button" class="w-full flex items-center justify-between text-left font-semibold text-indigo-900 cursor-pointer">
-            <span>Доступ для нескольких человек на Netlify Free (Edge Function)</span>
-            <span class="text-indigo-600">+ Код для Netlify</span>
+          <button id="btnToggleHostingAuthGuide" type="button" class="w-full flex items-center justify-between text-left font-semibold text-indigo-900 cursor-pointer">
+            <span>Пароль при публикации (Cloudflare / GitHub Pages)</span>
+            <span id="btnToggleHostingAuthLabel" class="text-indigo-600">+ Настроить</span>
           </button>
-          <div id="netlifyEdgeGuideWrapper" class="hidden pt-2 border-t border-indigo-200/70 space-y-2.5 text-[11px] text-slate-700">
-            <p>Чтобы закрыть сам сайт общим паролем для группы коллег на бесплатном тарифе <strong>Netlify Free</strong>, положите рядом с <code class="px-1 bg-white border rounded">index.html</code> два файла (<code class="px-1 bg-white border rounded">netlify.toml</code> и <code class="px-1 bg-white border rounded">netlify/edge-functions/auth.js</code>) и подключите папку через GitHub к Netlify:</p>
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label for="edgeGenUser" class="block font-semibold text-slate-700 mb-0.5">Общий логин</label>
-                <input id="edgeGenUser" type="text" value="slovakia" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold" />
+          <div id="hostingAuthGuideWrapper" class="hidden pt-2 border-t border-indigo-200/70 space-y-2.5 text-[11px] text-slate-700">
+            <!-- Переключатель платформы -->
+            <div class="grid grid-cols-3 gap-1.5" id="hostingAuthTabs">
+              <button type="button" data-hosting-tab="cf_pages" class="hosting-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold border border-indigo-600 bg-indigo-600 text-white cursor-pointer">
+                CF Pages
+              </button>
+              <button type="button" data-hosting-tab="cf_workers" class="hosting-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer">
+                CF Workers
+              </button>
+              <button type="button" data-hosting-tab="gh_pages" class="hosting-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer">
+                GitHub Pages
+              </button>
+            </div>
+
+            <!-- Панель Cloudflare Pages / Workers -->
+            <div id="hostingPanelCf" class="space-y-2.5">
+              <p id="cfHostingIntroText">
+                Серверная проверка логина и пароля (Basic Auth) для <strong>Cloudflare Pages</strong> (без привязки карты). Положите файл <code class="px-1 bg-white border rounded">functions/_middleware.js</code> рядом с <code class="px-1 bg-white border rounded">index.html</code>:
+              </p>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="cfAuthUser" class="block font-semibold text-slate-700 mb-0.5">Логин (SITE_USER)</label>
+                  <input id="cfAuthUser" type="text" value="slovakia" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold" />
+                </div>
+                <div>
+                  <label for="cfAuthPass" class="block font-semibold text-slate-700 mb-0.5">Пароль (SITE_PASS)</label>
+                  <input id="cfAuthPass" type="text" value="2026" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold" />
+                </div>
               </div>
-              <div>
-                <label for="edgeGenPass" class="block font-semibold text-slate-700 mb-0.5">Общий пароль</label>
-                <input id="edgeGenPass" type="text" value="2026" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold" />
+
+              <label class="flex items-start gap-2 text-[11px] text-slate-700 cursor-pointer select-none">
+                <input id="cfAuthEmbedInCode" type="checkbox" class="mt-0.5 w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span>Встроить логин/пароль прямо в код как резерв (<strong>ТОЛЬКО для Private-репозитория!</strong> Для Public используйте Variables and Secrets).</span>
+              </label>
+
+              <div id="cfSecretsTipBox" class="p-2 rounded-lg bg-white border border-indigo-200/80 text-[10px] text-slate-600 space-y-1">
+                <div class="font-bold text-indigo-900">В панели Cloudflare: Settings → Variables and Secrets → Add (Secret):</div>
+                <div><code>SITE_USER</code> = <strong id="cfSecretUserPreview">slovakia</strong> • <code>SITE_PASS</code> = <strong id="cfSecretPassPreview">2026</strong></div>
+                <div class="text-slate-500">После добавления секретов выполните повторный деплой (или новый коммит в GitHub).</div>
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="cfFile1Label" class="font-bold text-slate-800">1. Файл functions/_middleware.js</span>
+                  <button id="btnCopyCfFile1" type="button" class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-semibold cursor-pointer">Копировать</button>
+                </div>
+                <textarea id="cfFile1Preview" rows="7" readonly class="w-full p-2 rounded-lg border border-slate-300 bg-white font-mono text-[10px] text-slate-800"></textarea>
+              </div>
+
+              <div id="cfWorkersExtraFiles" class="hidden space-y-2">
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-slate-800">2. Файл wrangler.jsonc (в корень)</span>
+                    <button id="btnCopyCfWrangler" type="button" class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-semibold cursor-pointer">Копировать</button>
+                  </div>
+                  <textarea id="cfWranglerPreview" rows="6" readonly class="w-full p-2 rounded-lg border border-slate-300 bg-white font-mono text-[10px] text-slate-800"></textarea>
+                </div>
+
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-slate-800">3. Файл .assetsignore (в корень — скрывает служебные файлы)</span>
+                    <button id="btnCopyCfAssetsIgnore" type="button" class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-semibold cursor-pointer">Копировать</button>
+                  </div>
+                  <textarea id="cfAssetsIgnorePreview" rows="5" readonly class="w-full p-2 rounded-lg border border-slate-300 bg-white font-mono text-[10px] text-slate-800"></textarea>
+                </div>
+              </div>
+
+              <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-[10px] text-emerald-900">
+                <strong>Альтернатива на Cloudflare (удобнее для iPhone PWA):</strong> <em>Cloudflare Access</em> (Zero Trust Free, вход по одноразовому коду на E-mail до 50 чел.; при первом подключении Cloudflare запрашивает карту с удержанием $0).
               </div>
             </div>
-            <div class="space-y-1">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-slate-800">1. Файл netlify/edge-functions/auth.js</span>
-                <button id="btnCopyEdgeAuthJs" type="button" class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-semibold cursor-pointer">Копировать auth.js</button>
+
+            <!-- Панель GitHub Pages -->
+            <div id="hostingPanelGh" class="hidden space-y-2.5">
+              <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 space-y-1">
+                <div class="font-bold">Ограничение бесплатного GitHub Pages (*.github.io)</div>
+                <p>GitHub Pages раздает только статические файлы — серверный пароль здесь включить нельзя. На бесплатном тарифе доступны 2 варианта:</p>
               </div>
-              <textarea id="edgeAuthJsPreview" rows="6" readonly class="w-full p-2 rounded-lg border border-slate-300 bg-white font-mono text-[10px] text-slate-800"></textarea>
-            </div>
-            <div class="space-y-1">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-slate-800">2. Файл netlify.toml (в корень рядом с index.html)</span>
-                <button id="btnCopyNetlifyToml" type="button" class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-semibold cursor-pointer">Копировать netlify.toml</button>
+
+              <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-1">
+                <div class="font-bold text-slate-800">1. Встроенный пароль (форма выше в этом окне)</div>
+                <p class="text-slate-600">Самый удобный вариант для личных расчетов и PWA: ваши ставки и смены хранятся только локально (<code>localStorage</code>) и закрыты паролем с резервным кодом. Пустой шаблон сайта остается открыт.</p>
               </div>
-              <textarea id="edgeNetlifyTomlPreview" rows="3" readonly class="w-full p-2 rounded-lg border border-slate-300 bg-white font-mono text-[10px] text-slate-800"></textarea>
+
+              <div class="p-2.5 rounded-lg bg-white border border-slate-200 space-y-2">
+                <div class="font-bold text-slate-800">2. Шифрование index.html через StatiCrypt (один общий пароль)</div>
+                <p class="text-slate-600">Зашифруйте файл локально перед загрузкой (AES-256) и опубликуйте на GitHub только результат из папки <code>encrypted/index.html</code>:</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label for="ghStaticryptPass" class="block font-semibold text-slate-700 mb-0.5">Пароль (пусто = спросит в консоли)</label>
+                    <input id="ghStaticryptPass" type="text" value="" placeholder="Лучше 16+ символов" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold" />
+                  </div>
+                  <div class="flex items-end">
+                    <label class="flex items-center gap-1.5 text-[11px] text-slate-700 pb-1.5 cursor-pointer select-none">
+                      <input id="ghStaticryptRemember" type="checkbox" checked class="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600" />
+                      <span>Запоминать вход на 30 дней</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-bold text-slate-800">Команда в терминале (нужен Node.js):</span>
+                    <button id="btnCopyGhCmd" type="button" class="px-2 py-0.5 rounded bg-slate-900 text-white text-[10px] font-semibold cursor-pointer">Копировать</button>
+                  </div>
+                  <textarea id="ghStaticryptCmdPreview" rows="2" readonly class="w-full p-2 rounded-lg border border-slate-300 bg-slate-50 font-mono text-[10px] text-slate-800"></textarea>
+                </div>
+                <p class="text-[10px] text-slate-500">Важно: не загружайте незашифрованный <code>index.html</code> в Public-репозиторий, иначе его смогут прочитать на GitHub. Для полноценного серверного пароля с автообновлением лучше использовать бесплатный <strong>Cloudflare Pages / Workers</strong>.</p>
+              </div>
             </div>
           </div>
         </div>
@@ -1885,6 +1970,8 @@
       { dow: 0, label: 'Воскресенье' }
     ];
 
+    let activeHostingAuthTab = 'cf_pages';
+
     // Безопасный парсинг и очистка десятичных чисел (работает одинаково с '.' и ',')
     function parseDecimal(raw) {
       if (raw === null || raw === undefined) return null;
@@ -1947,7 +2034,6 @@
       if (!el) return '';
       const raw = el.value;
       if (raw === '') return '';
-      // Если вставлено число сразу с двумя разделителями (например, "1.250,50" или "1,250.50")
       if (raw.includes(',') && raw.includes('.')) {
         const parsed = parseDecimal(raw);
         if (parsed !== null) {
@@ -2544,51 +2630,207 @@
         document.getElementById('generatedRecoveryCodeBox').classList.add('hidden');
       }
 
-      updateNetlifyEdgeSnippetPreview();
+      updateHostingAuthSnippets();
 
       const modal = document.getElementById('securitySettingsModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
     }
 
-    function updateNetlifyEdgeSnippetPreview() {
-      const userEl = document.getElementById('edgeGenUser');
-      const passEl = document.getElementById('edgeGenPass');
-      const authPreview = document.getElementById('edgeAuthJsPreview');
-      const tomlPreview = document.getElementById('edgeNetlifyTomlPreview');
-      if (!userEl || !passEl || !authPreview || !tomlPreview) return;
+    function copyFromTextarea(el, toastMsg) {
+      if (!el) return;
+      el.focus();
+      el.select();
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (e) {
+        ok = false;
+      }
+      if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(el.value).catch(() => {});
+      }
+      showToast(toastMsg);
+    }
 
-      const safeUser = (userEl.value || 'slovakia').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-      const safePass = (passEl.value || '2026').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    function setHostingAuthTab(tab) {
+      activeHostingAuthTab = tab;
+      document.querySelectorAll('.hosting-tab-btn').forEach((btn) => {
+        const isActive = btn.dataset.hostingTab === tab;
+        btn.className = isActive
+          ? 'hosting-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold border border-indigo-600 bg-indigo-600 text-white cursor-pointer'
+          : 'hosting-tab-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer';
+      });
+      const cfPanel = document.getElementById('hostingPanelCf');
+      const ghPanel = document.getElementById('hostingPanelGh');
+      if (cfPanel && ghPanel) {
+        cfPanel.classList.toggle('hidden', tab === 'gh_pages');
+        ghPanel.classList.toggle('hidden', tab !== 'gh_pages');
+      }
+      updateHostingAuthSnippets();
+    }
 
-      authPreview.value = [
-        'export default async (request, context) => {',
-        `  const expectedUser = Netlify.env.get("SITE_USER") || "${safeUser}";`,
-        `  const expectedPass = Netlify.env.get("SITE_PASS") || "${safePass}";`,
-        '',
-        '  const authHeader = request.headers.get("authorization");',
-        '  if (authHeader && authHeader.startsWith("Basic ")) {',
-        '    const decoded = atob(authHeader.slice(6));',
-        '    const sep = decoded.indexOf(":");',
-        '    const user = sep >= 0 ? decoded.slice(0, sep) : "";',
-        '    const pass = sep >= 0 ? decoded.slice(sep + 1) : "";',
-        '    if (user === expectedUser && pass === expectedPass) {',
-        '      return context.next();',
-        '    }',
-        '  }',
-        '',
-        '  return new Response("Требуется авторизация", {',
-        '    status: 401,',
-        '    headers: { "WWW-Authenticate": \'Basic realm="Salary Calculator", charset="UTF-8"\' }',
-        '  });',
-        '};'
-      ].join('\n');
+    function updateHostingAuthSnippets() {
+      const userEl = document.getElementById('cfAuthUser');
+      const passEl = document.getElementById('cfAuthPass');
+      const embedEl = document.getElementById('cfAuthEmbedInCode');
+      const introEl = document.getElementById('cfHostingIntroText');
+      const file1LabelEl = document.getElementById('cfFile1Label');
+      const file1Preview = document.getElementById('cfFile1Preview');
+      const workersExtra = document.getElementById('cfWorkersExtraFiles');
+      const wranglerPreview = document.getElementById('cfWranglerPreview');
+      const ignorePreview = document.getElementById('cfAssetsIgnorePreview');
+      const secUserPrev = document.getElementById('cfSecretUserPreview');
+      const secPassPrev = document.getElementById('cfSecretPassPreview');
 
-      tomlPreview.value = [
-        '[[edge_functions]]',
-        '  path = "/*"',
-        '  function = "auth"'
-      ].join('\n');
+      if (userEl && passEl && file1Preview) {
+        const rawUser = userEl.value || 'slovakia';
+        const rawPass = passEl.value || '2026';
+        const embedInCode = Boolean(embedEl && embedEl.checked);
+        const escUser = rawUser.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, '');
+        const escPass = rawPass.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, '');
+
+        if (secUserPrev) secUserPrev.textContent = rawUser;
+        if (secPassPrev) secPassPrev.textContent = rawPass;
+
+        const helperLines = [
+          'const encoder = new TextEncoder();',
+          '',
+          'async function safeEqual(a, b) {',
+          '  const [ha, hb] = await Promise.all([',
+          '    crypto.subtle.digest("SHA-256", encoder.encode(String(a))),',
+          '    crypto.subtle.digest("SHA-256", encoder.encode(String(b)))',
+          '  ]);',
+          '  return crypto.subtle.timingSafeEqual(ha, hb);',
+          '}',
+          '',
+          'function decodeBasicAuth(header) {',
+          '  if (!header || !header.startsWith("Basic ")) return null;',
+          '  try {',
+          '    const binary = atob(header.slice(6).trim());',
+          '    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));',
+          '    const decoded = new TextDecoder().decode(bytes);',
+          '    const sep = decoded.indexOf(":");',
+          '    if (sep < 0) return null;',
+          '    return { user: decoded.slice(0, sep), pass: decoded.slice(sep + 1) };',
+          '  } catch {',
+          '    return null;',
+          '  }',
+          '}',
+          '',
+          'function unauthorized() {',
+          '  return new Response("Требуется авторизация", {',
+          '    status: 401,',
+          '    headers: {',
+          '      "WWW-Authenticate": \'Basic realm="Salary Calculator", charset="UTF-8"\',',
+          '      "Cache-Control": "no-store"',
+          '    }',
+          '  });',
+          '}'
+        ];
+
+        if (activeHostingAuthTab === 'cf_workers') {
+          if (introEl) {
+            introEl.innerHTML = 'Серверная проверка логина и пароля (Basic Auth) для <strong>Cloudflare Workers Static Assets</strong> (без привязки карты). Положите 3 файла рядом с <code class="px-1 bg-white border rounded">index.html</code>:';
+          }
+          if (file1LabelEl) file1LabelEl.textContent = '1. Файл worker.js (в корень)';
+          if (workersExtra) workersExtra.classList.remove('hidden');
+
+          const userExpr = embedInCode ? `env.SITE_USER || "${escUser}"` : 'env.SITE_USER';
+          const passExpr = embedInCode ? `env.SITE_PASS || "${escPass}"` : 'env.SITE_PASS';
+
+          file1Preview.value = [
+            ...helperLines,
+            '',
+            'export default {',
+            '  async fetch(request, env) {',
+            `    const expectedUser = ${userExpr};`,
+            `    const expectedPass = ${passExpr};`,
+            '    if (!expectedUser || !expectedPass) {',
+            '      return new Response("Задайте SITE_USER и SITE_PASS в Settings → Variables and Secrets", { status: 500 });',
+            '    }',
+            '    const creds = decodeBasicAuth(request.headers.get("Authorization"));',
+            '    if (!creds) return unauthorized();',
+            '    const [userOk, passOk] = await Promise.all([',
+            '      safeEqual(creds.user, expectedUser),',
+            '      safeEqual(creds.pass, expectedPass)',
+            '    ]);',
+            '    if (!userOk || !passOk) return unauthorized();',
+            '    return env.ASSETS.fetch(request);',
+            '  }',
+            '};'
+          ].join('\n');
+
+          if (wranglerPreview) {
+            wranglerPreview.value = [
+              '{',
+              '  "name": "zpsk",',
+              '  "main": "worker.js",',
+              '  "compatibility_date": "2026-12-21",',
+              '  "assets": {',
+              '    "directory": ".",',
+              '    "binding": "ASSETS",',
+              '    "run_worker_first": true',
+              '  }',
+              '}'
+            ].join('\n');
+          }
+
+          if (ignorePreview) {
+            ignorePreview.value = [
+              'worker.js',
+              'wrangler.jsonc',
+              '.assetsignore',
+              '.git',
+              '.github',
+              'README.txt',
+              '*.md',
+              'functions'
+            ].join('\n');
+          }
+        } else {
+          if (introEl) {
+            introEl.innerHTML = 'Серверная проверка логина и пароля (Basic Auth) для <strong>Cloudflare Pages</strong> (без привязки карты). Положите файл <code class="px-1 bg-white border rounded">functions/_middleware.js</code> рядом с <code class="px-1 bg-white border rounded">index.html</code>:';
+          }
+          if (file1LabelEl) file1LabelEl.textContent = '1. Файл functions/_middleware.js';
+          if (workersExtra) workersExtra.classList.add('hidden');
+
+          const userExpr = embedInCode ? `context.env.SITE_USER || "${escUser}"` : 'context.env.SITE_USER';
+          const passExpr = embedInCode ? `context.env.SITE_PASS || "${escPass}"` : 'context.env.SITE_PASS';
+
+          file1Preview.value = [
+            ...helperLines,
+            '',
+            'export async function onRequest(context) {',
+            `  const expectedUser = ${userExpr};`,
+            `  const expectedPass = ${passExpr};`,
+            '  if (!expectedUser || !expectedPass) {',
+            '    return new Response("Задайте SITE_USER и SITE_PASS в Settings → Variables and Secrets", { status: 500 });',
+            '  }',
+            '  const creds = decodeBasicAuth(context.request.headers.get("Authorization"));',
+            '  if (!creds) return unauthorized();',
+            '  const [userOk, passOk] = await Promise.all([',
+            '    safeEqual(creds.user, expectedUser),',
+            '    safeEqual(creds.pass, expectedPass)',
+            '  ]);',
+            '  if (!userOk || !passOk) return unauthorized();',
+            '  return context.next();',
+            '}'
+          ].join('\n');
+        }
+      }
+
+      const ghPassEl = document.getElementById('ghStaticryptPass');
+      const ghRemEl = document.getElementById('ghStaticryptRemember');
+      const ghCmdPreview = document.getElementById('ghStaticryptCmdPreview');
+      if (ghCmdPreview) {
+        const ghPass = ghPassEl ? ghPassEl.value : '';
+        const remFlag = (ghRemEl && ghRemEl.checked) ? ' --remember 30' : '';
+        const passFlag = ghPass.length > 0
+          ? ` --password '${ghPass.replace(/'/g, "'\\''")}'`
+          : '';
+        ghCmdPreview.value = `npx staticrypt index.html${passFlag} --short${remFlag} -d encrypted`;
+      }
     }
 
     function closeSecurityModal() {
@@ -5764,26 +6006,44 @@
         document.getElementById('emailJsFieldsWrapper').classList.toggle('hidden');
       });
 
-      document.getElementById('btnToggleNetlifyEdgeGuide').addEventListener('click', () => {
-        document.getElementById('netlifyEdgeGuideWrapper').classList.toggle('hidden');
-        updateNetlifyEdgeSnippetPreview();
+      // Генератор защиты для Cloudflare Pages / Workers и GitHub Pages
+      document.getElementById('btnToggleHostingAuthGuide').addEventListener('click', () => {
+        const wrapper = document.getElementById('hostingAuthGuideWrapper');
+        const label = document.getElementById('btnToggleHostingAuthLabel');
+        const isHidden = wrapper.classList.toggle('hidden');
+        if (label) label.textContent = isHidden ? '+ Настроить' : '− Свернуть';
+        if (!isHidden) updateHostingAuthSnippets();
       });
 
-      document.getElementById('edgeGenUser').addEventListener('input', updateNetlifyEdgeSnippetPreview);
-      document.getElementById('edgeGenPass').addEventListener('input', updateNetlifyEdgeSnippetPreview);
-
-      document.getElementById('btnCopyEdgeAuthJs').addEventListener('click', () => {
-        const ta = document.getElementById('edgeAuthJsPreview');
-        ta.select();
-        document.execCommand('copy');
-        showToast('Код auth.js скопирован в буфер');
+      document.getElementById('hostingAuthTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.hosting-tab-btn');
+        if (!btn) return;
+        setHostingAuthTab(btn.dataset.hostingTab);
       });
 
-      document.getElementById('btnCopyNetlifyToml').addEventListener('click', () => {
-        const ta = document.getElementById('edgeNetlifyTomlPreview');
-        ta.select();
-        document.execCommand('copy');
-        showToast('Код netlify.toml скопирован в буфер');
+      document.getElementById('cfAuthUser').addEventListener('input', updateHostingAuthSnippets);
+      document.getElementById('cfAuthPass').addEventListener('input', updateHostingAuthSnippets);
+      document.getElementById('cfAuthEmbedInCode').addEventListener('change', updateHostingAuthSnippets);
+      document.getElementById('ghStaticryptPass').addEventListener('input', updateHostingAuthSnippets);
+      document.getElementById('ghStaticryptRemember').addEventListener('change', updateHostingAuthSnippets);
+
+      document.getElementById('btnCopyCfFile1').addEventListener('click', () => {
+        const msg = activeHostingAuthTab === 'cf_workers'
+          ? 'Код worker.js скопирован в буфер'
+          : 'Код functions/_middleware.js скопирован в буфер';
+        copyFromTextarea(document.getElementById('cfFile1Preview'), msg);
+      });
+
+      document.getElementById('btnCopyCfWrangler').addEventListener('click', () => {
+        copyFromTextarea(document.getElementById('cfWranglerPreview'), 'Код wrangler.jsonc скопирован в буфер');
+      });
+
+      document.getElementById('btnCopyCfAssetsIgnore').addEventListener('click', () => {
+        copyFromTextarea(document.getElementById('cfAssetsIgnorePreview'), 'Содержимое .assetsignore скопировано в буфер');
+      });
+
+      document.getElementById('btnCopyGhCmd').addEventListener('click', () => {
+        copyFromTextarea(document.getElementById('ghStaticryptCmdPreview'), 'Команда StatiCrypt скопирована в буфер');
       });
 
       document.getElementById('btnCopyRecoveryCode').addEventListener('click', () => {
